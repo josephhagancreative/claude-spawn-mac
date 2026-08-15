@@ -109,6 +109,18 @@ CLAUDE_SPAWN_DRY_RUN=1 ./scripts/spawn.sh
 No display and no tmux means nowhere to open a window: start Claude Code under tmux and
 `/spawn` will use a tmux window.
 
+**Two windows instead of one, on Ptyxis.** Not the spawn: Ptyxis restores the windows of
+its previous session when it starts from cold, and `/spawn` is what wakes it up. The extra
+window holds a plain login shell, in whatever directory that earlier session was in. It
+never happens while a Ptyxis window is already open, which is what makes it look random.
+
+```bash
+gsettings get org.gnome.Ptyxis restore-session   # true means it will
+gsettings set org.gnome.Ptyxis restore-session false
+```
+
+Other terminals with a session-restore setting behave the same way.
+
 ## Credits
 
 Inspired by [claude-branch](https://github.com/danielj86/claude-branch), which does the
