@@ -1,0 +1,113 @@
+# claude-spawn
+
+Open the Claude Code session you are in a second time, in another terminal. The new
+session starts with a copy of the conversation so far, then goes its own way: neither
+side sees what the other does next.
+
+Useful when a session is about to take a turn you are not sure about. Spawn it, try the
+risky path in the new window, keep the original intact.
+
+Claude Code already knows how to split a conversation: `/branch` moves you into the copy,
+`/fork` runs the copy as a background session in its own git worktree. Both leave you
+with one terminal in front of you. `/spawn` makes the same split, but the copy opens in a
+terminal of its own and you can type in either.
+
+|            | Where the copy runs                | Where you are left           |
+|------------|------------------------------------|------------------------------|
+| `/branch`  | in place of the original           | in the copy                  |
+| `/fork`    | background session, own worktree   | in the original              |
+| `/spawn`   | a second terminal window           | in the original, copy beside |
+
+One consequence to keep in mind: `/spawn` sets up no worktree. Both sessions work in the
+same directory, so keeping two Claude Codes off the same files is up to you.
+
+## Requirements
+
+- Linux, with a terminal emulator or tmux
+- [Claude Code](https://code.claude.com/docs)
+- `python3`, for `/spawns` only
+
+## Installation
+
+```
+/plugin marketplace add https://github.com/nd-/claude-spawn.git
+/plugin install claude-spawn@claude-spawn
+```
+
+From a local clone, with an absolute path or one starting with `./`:
+
+```
+/plugin marketplace add ~/code/claude-spawn
+/plugin install claude-spawn@claude-spawn
+```
+
+## Commands
+
+### `/spawn`
+
+Opens the second session. Where it lands depends on the machine, checked in this order:
+
+1. `$CLAUDE_SPAWN_TERMINAL`, when you have set it
+2. a tmux window, when the session runs under tmux, which is also what makes this work
+   over SSH
+3. `$TERMINAL`, then the first terminal emulator found in `PATH`
+
+The window opens in the current working directory, detached, and with this session's
+`CLAUDE_*` variables cleared so the new Claude Code does not mistake itself for a child
+process.
+
+Terminals it knows how to drive: ptyxis, gnome-terminal, kgx, konsole, kitty, ghostty,
+alacritty, wezterm, foot, xfce4-terminal, tilix, terminator, blackbox-terminal,
+x-terminal-emulator, xterm. Anything else is tried with the usual `-e` convention, so
+naming an unlisted one usually works:
+
+```bash
+export CLAUDE_SPAWN_TERMINAL=st
+```
+
+Set it to `tmux` to always open a tmux window instead of a new one.
+
+### `/spawns`
+
+Lists what came out of what:
+
+```
+/home/you/code/project
+  8f3c1a2b  refactor-payment-flow
+  142 msg, last active 03 Mar 18:04, on main
+     └─ b91d77e0  try-stripe-webhooks
+        58 msg, last active 03 Mar 21:37, on webhooks
+```
+
+`--all` covers every project instead of the current one, `--json` prints the same data
+for a script to read.
+
+Claude Code records no link between a session and the one it came from, so `/spawns`
+rebuilds it from the transcripts in `~/.claude/projects`: messages copied into the new
+session keep the id of the session they were originally written in. Transcripts older
+than that field are matched on their shared opening messages instead, which shows that
+two sessions are related without saying which came first. Those appear as
+`origin inferred`.
+
+A session shows up only once it has received a first message. A window you opened and
+never typed into was never recorded.
+
+## Troubleshooting
+
+Print the command instead of running it:
+
+```bash
+CLAUDE_SPAWN_DRY_RUN=1 ./scripts/spawn.sh
+```
+
+No display and no tmux means nowhere to open a window: start Claude Code under tmux and
+`/spawn` will use a tmux window.
+
+## Credits
+
+Inspired by [claude-branch](https://github.com/danielj86/claude-branch), which does the
+macOS side of the same idea.
+
+## License
+
+MIT

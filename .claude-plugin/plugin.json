@@ -1,0 +1,9 @@
+{
+  "name": "claude-spawn",
+  "description": "Like /branch and /fork, but the copy of the session opens in a second terminal and runs alongside the original",
+  "version": "1.0.0",
+  "author": {
+    "name": "Dataetic"
+  },
+  "license": "MIT"
+}
