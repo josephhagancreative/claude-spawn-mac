@@ -68,6 +68,24 @@ sanitised=(
 # Running it
 # ---------------------------------------------------------------------------
 
+# Said on the way out of run(), the one success path all three callers share.
+# "opening", not "opened": a detached terminal only proves it did not fail on the
+# spot, never that a window reached the screen. Silence used to be the only sign
+# of success, which reads exactly like nothing having happened, and invites a
+# second run.
+announce() {
+	local where=${1##*/}
+	local origin=${CLAUDE_CODE_SESSION_ID:-the most recent session in this directory}
+
+	case "$where" in
+	tmux) where="a tmux window" ;;
+	*) where="a $where window" ;;
+	esac
+
+	printf 'claude-spawn: a copy of this session is opening in %s, in %s (forked from %s).\n' \
+		"$where" "$PWD" "$origin"
+}
+
 # Terminals differ on whether they return immediately (ptyxis, gnome-terminal,
 # which hand the request to a running instance) or stay in the foreground for as
 # long as the window is open (kitty, alacritty, xterm). Detaching covers both.
@@ -104,6 +122,7 @@ run() {
 	fi
 
 	rm -f "$output"
+	announce "$1"
 	return 0
 }
 

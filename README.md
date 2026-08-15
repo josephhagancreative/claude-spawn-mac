@@ -54,7 +54,13 @@ Opens the second session. Where it lands depends on the machine, checked in this
 
 The window opens in the current working directory, detached, and with this session's
 `CLAUDE_*` variables cleared so the new Claude Code does not mistake itself for a child
-process.
+process. It prints one line naming the terminal it used and the session the copy was
+forked from, so a window that never came is not mistaken for a quiet success.
+
+The copy replays the conversation up to and including the `/spawn` that opened it, which
+puts a fresh-looking invitation to run it again in front of you. Doing so forks the fork,
+and a handful of windows later nothing tells them apart. `/spawns` prints the tree if you
+need to untangle one after the fact.
 
 Terminals it knows how to drive: ptyxis, gnome-terminal, kgx, konsole, kitty, ghostty,
 alacritty, wezterm, foot, xfce4-terminal, tilix, terminator, blackbox-terminal,
