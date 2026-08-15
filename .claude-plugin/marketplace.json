@@ -11,7 +11,7 @@
       "name": "claude-spawn",
       "source": "./",
       "description": "Like /branch and /fork, but the copy of the session opens in a second terminal and runs alongside the original",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "Dataetic"
       },
