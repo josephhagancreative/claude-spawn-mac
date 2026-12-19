@@ -14,6 +14,7 @@ Check a change without opening a window:
 bash -n scripts/spawn.sh
 CLAUDE_SPAWN_DRY_RUN=1 ./scripts/spawn.sh
 claude plugin validate .
+claude plugin test .
 ```
 
 `scripts/spawn.sh` has to run on the bash 3.2 that macOS ships. [CLAUDE.md](CLAUDE.md)

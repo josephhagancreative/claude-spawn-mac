@@ -11,8 +11,8 @@ commands, three scripts, no build step and no dependencies beyond `bash` and `py
 
 | Path                              | Role                                                                |
 |-----------------------------------|---------------------------------------------------------------------|
-| `commands/spawn.md`               | `/spawn`, runs `scripts/spawn.sh`                                   |
-| `commands/spawns.md`              | `/spawns`, runs `scripts/spawns.py`                                 |
+| `hooks/register.ts`               | registers `/spawn` and `/spawns`, runs the scripts                  |
+| `hooks/register.test.ts`          | its tests, run with `claude plugin test .`                          |
 | `scripts/spawn.sh`                | opens the terminal and starts `claude --resume <id> --fork-session` |
 | `scripts/title.py`                | prints the title of a session, for `spawn.sh` to name the copy      |
 | `scripts/spawns.py`               | rebuilds the tree of which session came out of which                |
@@ -22,27 +22,19 @@ commands, three scripts, no build step and no dependencies beyond `bash` and `py
 Derived from [claude-spawn](https://github.com/nd-/claude-spawn), MIT. Keep the original
 copyright line in `LICENSE` and the credit in `README.md`.
 
-## The two command styles
+## The commands
 
-They are not the same, and the difference matters:
-
-- **`spawn.md` runs the script at expansion time**, through the `` !`…` `` prefix. By the time
-  the prompt reaches the model, the window is already opening and the script's output is
-  sitting in the context. **Never run `spawn.sh` from that turn**: a second run opens a second
-  window. The file says so, keep it saying so.
-- **`spawns.md` is an ordinary prompt** that asks the model to run the script, because it
-  forwards `$ARGUMENTS` and its output needs to be read and explained rather than relayed.
-
-Each pre-approves only its own script in `allowed-tools`, which is also what the `!` prefix needs
-to run. Keep it that narrow: `/spawns` puts titles from other sessions in front of the model. The
-rule has to match the command in the body, quotes included.
+`hooks/register.ts` registers both commands and runs the scripts itself, with no model turn. Files
+in `commands/` would work too, but Claude Code lists those as `/spawn-mac:spawn`; do not bring them
+back, or each command shows up twice. Arguments reach the scripts as a list, never through a shell,
+and `/spawns` only accepts the options it knows.
 
 ## spawn.sh
 
 Structure worth knowing before editing:
 
 - `die()` writes to **stderr** and exits 1; `announce()` writes one line to **stdout** on
-  success. The model reads stdout and relays it, so keep that line single, factual and stable
+  success. It is shown to the user as it is, so keep that line single, factual and stable
   in shape.
 - `run_in_app()` is the macOS path: it asks Terminal.app or iTerm2 for a window over
   AppleScript, waits for the real status, and calls `announce` itself. The text is typed into an unknown
@@ -77,7 +69,7 @@ The link is read from the transcripts in `~/.claude/projects`, best evidence fir
 2. replayed messages keep the `session_id` of the session they were written in, which is
    conclusive too;
 3. otherwise, two transcripts opening on the same message ids are related, but the direction is
-   a guess. Those links print as `origin inferred` and the model is told to say so.
+   a guess. Those links print as `origin inferred`.
 
 Recorded links are resolved for every session before any inference runs, so a guess can never
 contradict something the transcripts state.
@@ -98,8 +90,8 @@ bash -n ./scripts/spawn.sh && shellcheck ./scripts/spawn.sh
 `CLAUDE_SPAWN_TERMINAL=true` is the useful one: `/usr/bin/true` exits 0 immediately, so
 `run()` takes its success path and prints the real line, with nothing on screen.
 
-A change to `commands/*.md` only takes effect in a **new** session: command definitions are
-loaded at startup.
+`claude plugin validate .` and `claude plugin test .` cover the hooks module. A change to it takes
+effect after `/reload-plugins` or in a new session.
 
 ## Releasing
 

@@ -29,7 +29,8 @@ same directory, so keeping two Claude Codes off the same files is up to you.
 ## Requirements
 
 - macOS, with Terminal.app, iTerm2 or tmux; or Linux, with a terminal emulator or tmux
-- [Claude Code](https://code.claude.com/docs)
+- A recent [Claude Code](https://code.claude.com/docs), tested on 2.1.353. If `/spawn` is missing,
+  run `claude update`
 - `python3`, for `/spawns` and for reading the title `/spawn` gives the copy
 
 ## Installation
