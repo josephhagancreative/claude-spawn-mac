@@ -107,7 +107,7 @@ announce() {
 	esac
 
 	printf 'spawn-mac: a copy of this session is opening in %s, in %s (forked from %s).\n' \
-		"$where" "$PWD" "$origin"
+		"$where" "${PWD//[[:cntrl:]]/?}" "$origin"
 }
 
 # macOS ships no setsid. nohup is enough there: it only has to outlive this script.

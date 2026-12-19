@@ -13,6 +13,11 @@ import sys
 MAX_LENGTH = 100
 
 
+def clean(text):
+    """Make text safe to print: one line, no control or escape characters."""
+    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
+
+
 def title_of(session_id):
     config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     pattern = os.path.join(glob.escape(config), "projects", "*",
@@ -33,9 +38,7 @@ def title_of(session_id):
                 elif entry.get("type") == "ai-title":
                     generated = entry.get("aiTitle")
     title = custom or generated or ""
-    # A line break or an escape sequence would be acted on by the terminal.
-    title = "".join(c if c.isprintable() else " " for c in title)
-    return " ".join(title.split())[:MAX_LENGTH]
+    return clean(title)[:MAX_LENGTH]
 
 
 if __name__ == "__main__":

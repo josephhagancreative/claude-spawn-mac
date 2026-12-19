@@ -99,8 +99,8 @@ Lists what came out of what:
 `--all` covers every project instead of the current one, `--json` prints the same data
 for a script to read.
 
-Claude Code records no link between a session and the one it came from, so `/spawns`
-rebuilds it from the transcripts in `~/.claude/projects`: messages copied into the new
+Recent versions of Claude Code note in the transcript which session a copy came from, and
+`/spawns` reads that from `~/.claude/projects`. For older sessions it rebuilds the link: messages copied into the new
 session keep the id of the session they were originally written in. Transcripts older
 than that field are matched on their shared opening messages instead, which shows that
 two sessions are related without saying which came first. Those appear as

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """List Claude Code sessions that were spawned from another session.
 
-Claude Code stores no "this came from that" field, so the link is recovered from
-the transcripts in ~/.claude/projects:
+The link is recovered from the transcripts in ~/.claude/projects:
 
+  * a "derived-from" entry names the origin outright (latest versions);
   * messages replayed into the new session keep the id of the session they were
     written in, while the surrounding entries carry the new one (recent versions);
   * they also keep their own message ids, so both transcripts open on the same
     sequence of ids (works on older transcripts too).
 
-The first is conclusive and used whenever it is there. The second only proves the
+The first two are conclusive and used whenever they are there. The last only proves the
 two are related: a session abandoned right after being spawned sits inside its
 origin exactly like an origin sits inside a session that kept going. Links found
 that way are reported as inferred.
@@ -21,6 +21,8 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
+
+from title import clean
 
 PROJECTS = os.path.expanduser("~/.claude/projects")
 
@@ -37,8 +39,17 @@ def transcripts_for(path):
     return directory if os.path.isdir(directory) else None
 
 
+def forked_from(entry):
+    """Sessions a derived-from entry says this one was forked from, oldest first."""
+    sources = entry.get("sessions")
+    return [source["id"] for source in (sources if isinstance(sources, list) else [])
+            if isinstance(source, dict) and source.get("via") == "fork"
+            and isinstance(source.get("id"), str)]
+
+
 def read(path):
     """Summarise one transcript."""
+    session_id = os.path.basename(path)[:-len(".jsonl")]
     session = {
         "title": None,
         "named": False,
@@ -46,6 +57,7 @@ def read(path):
         "mtime": os.path.getmtime(path),
         "branch": None,
         "cwd": None,
+        "derived": [],
         "origins": [],
         "ids": [],
         "clipped": False,
@@ -69,6 +81,12 @@ def read(path):
                 session["named"] = True
                 continue
 
+            # Replayed entries may describe an ancestor, so only this session's count.
+            if entry.get("type") == "derived-from":
+                if entry.get("sessionId") == session_id:
+                    session["derived"] = forked_from(entry) or session["derived"]
+                continue
+
             written_in = entry.get("session_id")
             if written_in and (not session["origins"] or session["origins"][-1] != written_in):
                 session["origins"].append(written_in)
@@ -89,8 +107,13 @@ def read(path):
     return session
 
 
-def recorded_origin(session_id, session):
-    """Origin named by the replayed messages, if this version recorded one."""
+def recorded_origin(session_id, session, sessions):
+    """Origin the transcript states, if this version recorded one."""
+    # The last ancestor listed is the direct origin. When its transcript is gone, or
+    # belongs to another directory, the nearest one still here stands in for it.
+    for ancestor in reversed(session["derived"]):
+        if ancestor in sessions and ancestor != session_id:
+            return ancestor
     before = []
     for written_in in session["origins"]:
         if written_in == session_id:
@@ -148,7 +171,7 @@ def link(directory):
     # that follow cannot contradict a link that is actually known.
     origins, inferred = {}, set()
     for session_id, session in sessions.items():
-        origin = recorded_origin(session_id, session)
+        origin = recorded_origin(session_id, session, sessions)
         if origin and origin in sessions:
             origins[session_id] = origin
 
@@ -171,10 +194,10 @@ def describe(session_id, sessions, inferred):
     session = sessions[session_id]
     details = [f"{session['messages']} msg", f"last active {moment(session['mtime'])}"]
     if session["branch"]:
-        details.append(f"on {session['branch']}")
+        details.append(f"on {clean(session['branch'])}")
     if session_id in inferred:
         details.append("origin inferred")
-    return f"{session_id[:8]}  {session['title'] or '(untitled)'}", ", ".join(details)
+    return f"{session_id[:8]}  {clean(session['title'] or '') or '(untitled)'}", ", ".join(details)
 
 
 def show(directory, sessions, origins, inferred, stream=sys.stdout):
@@ -187,7 +210,7 @@ def show(directory, sessions, origins, inferred, stream=sys.stdout):
         return False
 
     project = sessions[next(iter(sessions))]["cwd"] or os.path.basename(directory)
-    print(f"\n{project}", file=stream)
+    print(f"\n{clean(project)}", file=stream)
 
     def walk(session_id, depth):
         indent = "  " + "   " * depth

@@ -1,7 +1,7 @@
 ---
 description: Branch this session into a second terminal, running alongside this one
 allowed-tools:
-  - Bash
+  - Bash("${CLAUDE_PLUGIN_ROOT}/scripts/spawn.sh")
 ---
 
 !`"${CLAUDE_PLUGIN_ROOT}/scripts/spawn.sh"`

@@ -33,7 +33,9 @@ They are not the same, and the difference matters:
 - **`spawns.md` is an ordinary prompt** that asks the model to run the script, because it
   forwards `$ARGUMENTS` and its output needs to be read and explained rather than relayed.
 
-Both declare `allowed-tools: Bash`, which is what the `!` prefix requires.
+Each pre-approves only its own script in `allowed-tools`, which is also what the `!` prefix needs
+to run. Keep it that narrow: `/spawns` puts titles from other sessions in front of the model. The
+rule has to match the command in the body, quotes included.
 
 ## spawn.sh
 
@@ -68,12 +70,13 @@ Structure worth knowing before editing:
 
 ## spawns.py
 
-Claude Code records no "this came from that" field, so the link is rebuilt from the transcripts
-in `~/.claude/projects`:
+The link is read from the transcripts in `~/.claude/projects`, best evidence first:
 
-1. replayed messages keep the `session_id` of the session they were written in, which is
-   conclusive and always preferred;
-2. otherwise, two transcripts opening on the same message ids are related, but the direction is
+1. a `derived-from` entry carrying the session's own id names the origin. It is undocumented, so
+   keep the fallbacks;
+2. replayed messages keep the `session_id` of the session they were written in, which is
+   conclusive too;
+3. otherwise, two transcripts opening on the same message ids are related, but the direction is
    a guess. Those links print as `origin inferred` and the model is told to say so.
 
 Recorded links are resolved for every session before any inference runs, so a guess can never
