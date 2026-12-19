@@ -5,20 +5,22 @@ documentation and the reference for behaviour and options: do not duplicate it h
 
 ## What this is
 
-A Claude Code plugin, Linux only, that opens the current session a second time in another
+A Claude Code plugin, for Linux and macOS, that opens the current session a second time in another
 terminal. The copy starts from a fork of the conversation and both sessions stay usable. Two
-commands, two scripts, no build step and no dependencies beyond `bash` and `python3`.
+commands, three scripts, no build step and no dependencies beyond `bash` and `python3`.
 
 | Path                              | Role                                                                |
 |-----------------------------------|---------------------------------------------------------------------|
 | `commands/spawn.md`               | `/spawn`, runs `scripts/spawn.sh`                                   |
 | `commands/spawns.md`              | `/spawns`, runs `scripts/spawns.py`                                 |
 | `scripts/spawn.sh`                | opens the terminal and starts `claude --resume <id> --fork-session` |
+| `scripts/title.py`                | prints the title of a session, for `spawn.sh` to name the copy      |
 | `scripts/spawns.py`               | rebuilds the tree of which session came out of which                |
 | `.claude-plugin/plugin.json`      | plugin name and version                                             |
 | `.claude-plugin/marketplace.json` | this repo doubles as its own marketplace                            |
 
-`.idea/` is untracked and there is no `.gitignore`. Do not commit it.
+Derived from [claude-spawn](https://github.com/nd-/claude-spawn), MIT. Keep the original
+copyright line in `LICENSE` and the credit in `README.md`.
 
 ## The two command styles
 
@@ -40,9 +42,14 @@ Structure worth knowing before editing:
 - `die()` writes to **stderr** and exits 1; `announce()` writes one line to **stdout** on
   success. The model reads stdout and relays it, so keep that line single, factual and stable
   in shape.
-- `run()` is the one success path of all three callers (`run_in_tmux`, the
+- `run_in_app()` is the macOS path: it asks Terminal.app or iTerm2 for a window over
+  AppleScript, waits for the real status, and calls `announce` itself. The text is typed into an unknown
+  shell, so only the path of a temporary launcher is ever sent: never put a title, a directory
+  or anything else variable in it.
+- It all has to run on bash 3.2, the version macOS ships.
+- `run()` is the one success path of the three other callers (`run_in_tmux`, the
   `CLAUDE_SPAWN_TERMINAL` branch, the `try_terminal` loop), which is why `announce` is called
-  there and nowhere else. It detaches with `setsid`, then waits 0.5s so an immediate refusal
+  there rather than in each. It detaches with `setsid` (`nohup` on macOS, which has none), then waits 0.5s so an immediate refusal
   (no display, D-Bus blocked) surfaces as an error instead of a window that never came. It
   cannot confirm more than that, hence "opening" rather than "opened".
 - `try_terminal()` returns **127 for "not installed, keep looking"**. Any other non-zero status
@@ -101,7 +108,7 @@ bump will not reach anyone.
 2. `chore: release X.Y.Z`;
 3. annotated tag `vX.Y.Z`, pushed with `git push --follow-tags`.
 
-The installed copy lives in `~/.claude/plugins/cache/claude-spawn/claude-spawn/<version>/`
+The installed copy lives in `~/.claude/plugins/cache/spawn-mac/spawn-mac/<version>/`
 and the directory name carries the version, so hard-coded paths to it break on every release.
 Editing that copy is fine for a quick local test and is overwritten by the next update.
 

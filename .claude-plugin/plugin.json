@@ -1,9 +1,11 @@
 {
-  "name": "claude-spawn",
+  "name": "spawn-mac",
   "description": "Like /branch and /fork, but the copy of the session opens in a second terminal and runs alongside the original",
-  "version": "1.0.1",
+  "version": "1.2.2",
   "author": {
-    "name": "Dataetic"
+    "name": "josephhagancreative"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://github.com/josephhagancreative/claude-spawn-mac",
+  "repository": "https://github.com/josephhagancreative/claude-spawn-mac"
 }

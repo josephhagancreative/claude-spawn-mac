@@ -1,8 +1,13 @@
-# claude-spawn
+# claude-spawn-mac
 
 Open the Claude Code session you are in a second time, in another terminal. The new
 session starts with a copy of the conversation so far, then goes its own way: neither
 side sees what the other does next.
+
+This is a macOS port of [claude-spawn](https://github.com/nd-/claude-spawn) by Dataetic,
+which is Linux only. It adds Terminal.app and iTerm2, and titles each copy after the
+session it came from. The Linux code is still here, but this version is only tested on
+macOS: on Linux, prefer the original.
 
 Useful when a session is about to take a turn you are not sure about. Spawn it, try the
 risky path in the new window, keep the original intact.
@@ -23,22 +28,24 @@ same directory, so keeping two Claude Codes off the same files is up to you.
 
 ## Requirements
 
-- Linux, with a terminal emulator or tmux
+- macOS, with Terminal.app, iTerm2 or tmux; or Linux, with a terminal emulator or tmux
 - [Claude Code](https://code.claude.com/docs)
-- `python3`, for `/spawns` only
+- `python3`, for `/spawns` and for reading the title `/spawn` gives the copy
 
 ## Installation
 
 ```
-/plugin marketplace add https://github.com/nd-/claude-spawn.git
-/plugin install claude-spawn@claude-spawn
+/plugin marketplace add https://github.com/josephhagancreative/claude-spawn-mac.git
+/plugin install spawn-mac@spawn-mac
 ```
+
+Then run `/reload-plugins` or start a new session.
 
 From a local clone, with an absolute path or one starting with `./`:
 
 ```
-/plugin marketplace add ~/code/claude-spawn
-/plugin install claude-spawn@claude-spawn
+/plugin marketplace add ~/claude-spawn-mac
+/plugin install spawn-mac@spawn-mac
 ```
 
 ## Commands
@@ -50,12 +57,15 @@ Opens the second session. Where it lands depends on the machine, checked in this
 1. `$CLAUDE_SPAWN_TERMINAL`, when you have set it
 2. a tmux window, when the session runs under tmux, which is also what makes this work
    over SSH
-3. `$TERMINAL`, then the first terminal emulator found in `PATH`
+3. on macOS, iTerm2 when the session runs in it, Terminal.app otherwise
+4. on Linux, `$TERMINAL`, then the first terminal emulator found in `PATH`
 
 The window opens in the current working directory, detached, and with this session's
 `CLAUDE_*` variables cleared so the new Claude Code does not mistake itself for a child
 process. It prints one line naming the terminal it used and the session the copy was
 forked from, so a window that never came is not mistaken for a quiet success.
+
+The copy is titled `[Spawn of]` followed by the title of the original session.
 
 The copy replays the conversation up to and including the `/spawn` that opened it, which
 puts a fresh-looking invitation to run it again in front of you. Doing so forks the fork,
@@ -71,7 +81,8 @@ naming an unlisted one usually works:
 export CLAUDE_SPAWN_TERMINAL=st
 ```
 
-Set it to `tmux` to always open a tmux window instead of a new one.
+On macOS, `Terminal` and `iTerm` are accepted too. Set it to `tmux` to always open a tmux
+window instead of a new one.
 
 ### `/spawns`
 
@@ -106,7 +117,11 @@ Print the command instead of running it:
 CLAUDE_SPAWN_DRY_RUN=1 ./scripts/spawn.sh
 ```
 
-No display and no tmux means nowhere to open a window: start Claude Code under tmux and
+On macOS, if the terminal refuses to open a window, allow it under System Settings >
+Privacy & Security > Automation. iTerm2 support has not been tested yet: reports are
+welcome.
+
+On Linux, no display and no tmux means nowhere to open a window: start Claude Code under tmux and
 `/spawn` will use a tmux window.
 
 **Two windows instead of one, on Ptyxis.** Not the spawn: Ptyxis restores the windows of
@@ -121,11 +136,19 @@ gsettings set org.gnome.Ptyxis restore-session false
 
 Other terminals with a session-restore setting behave the same way.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Credits
 
-Inspired by [claude-branch](https://github.com/danielj86/claude-branch), which does the
-macOS side of the same idea.
+Based on [claude-spawn](https://github.com/nd-/claude-spawn) by Dataetic, whose commit
+history is kept in this repository. The original was itself inspired by
+[claude-branch](https://github.com/danielj86/claude-branch).
+
+This is an independent community project, not affiliated with or endorsed by Anthropic.
 
 ## License
 
-MIT
+[MIT](LICENSE), same as the original. The original copyright notice is kept in the license
+file.

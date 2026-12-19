@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 #
-# claude-spawn: open a second, independent Claude Code session that starts with a
+# spawn-mac: open a second, independent Claude Code session that starts with a
 # copy of the current conversation.
 #
-# Linux only: the new session needs a terminal to live in, and this looks for one
-# among the emulators installed on the machine, or opens a tmux window when the
-# session already runs under tmux.
+# The new session needs a terminal to live in. On Linux this looks for one among the
+# emulators installed on the machine; on macOS it asks Terminal.app or iTerm2 for a
+# window over AppleScript. Under tmux, either way, it opens a tmux window.
 #
 # Environment:
-#   CLAUDE_SPAWN_TERMINAL   terminal to use ("tmux", or the name of a binary)
+#   CLAUDE_SPAWN_TERMINAL   terminal to use ("tmux", the name of a binary, or on
+#                           macOS "Terminal" or "iTerm")
 #   CLAUDE_SPAWN_DRY_RUN    print the command that would run, and stop
 #   TERMINAL                consulted before the built-in list
 
 set -euo pipefail
 
 die() {
-	printf 'claude-spawn: %s\n' "$*" >&2
+	printf 'spawn-mac: %s\n' "$*" >&2
 	exit 1
 }
 
@@ -27,8 +28,11 @@ quote() {
 	printf "'%s'" "$text"
 }
 
-[ "$(uname -s)" = "Linux" ] ||
-	die "this plugin only supports Linux."
+platform=$(uname -s)
+case "$platform" in
+Linux | Darwin) ;;
+*) die "this plugin only supports Linux and macOS." ;;
+esac
 
 command -v claude >/dev/null 2>&1 ||
 	die "the 'claude' command is not in PATH."
@@ -37,12 +41,32 @@ command -v claude >/dev/null 2>&1 ||
 # What the new terminal will run
 # ---------------------------------------------------------------------------
 
+# macOS users tend to set PATH in ~/.zshrc, which the `bash -lc` used further down
+# never reads. The absolute path works whatever shell ends up running it.
+claude_bin=claude
+if [ "$platform" = "Darwin" ]; then
+	claude_bin=$(quote "$(command -v claude)")
+fi
+
+# The title only labels the copy, so failing to read it never stops a spawn. On a Mac
+# without the developer tools, python3 is a stub that pops up an installer: skip it.
+session_title() {
+	command -v python3 >/dev/null 2>&1 || return 0
+	if [ "$platform" = "Darwin" ] && [ "$(command -v python3)" = "/usr/bin/python3" ]; then
+		xcode-select -p >/dev/null 2>&1 || return 0
+	fi
+	python3 "$(dirname "${BASH_SOURCE[0]}")/title.py" "$1" 2>/dev/null || true
+}
+
 # Resuming by id pins the fork to this very conversation. Without the id we can
 # only ask for the most recent one in this directory, which may well be another.
 if [ -n "${CLAUDE_CODE_SESSION_ID:-}" ]; then
-	resume="claude --resume $(quote "$CLAUDE_CODE_SESSION_ID") --fork-session"
+	resume="$claude_bin --resume $(quote "$CLAUDE_CODE_SESSION_ID") --fork-session"
+	title=$(session_title "$CLAUDE_CODE_SESSION_ID")
+	# Untitled sessions are named by short id, the way /spawns prints them.
+	resume="$resume --name $(quote "[Spawn of] ${title:-${CLAUDE_CODE_SESSION_ID:0:8}}")"
 else
-	resume="claude --continue --fork-session"
+	resume="$claude_bin --continue --fork-session"
 fi
 
 command_line="cd $(quote "$PWD") && exec $resume"
@@ -82,9 +106,16 @@ announce() {
 	*) where="a $where window" ;;
 	esac
 
-	printf 'claude-spawn: a copy of this session is opening in %s, in %s (forked from %s).\n' \
+	printf 'spawn-mac: a copy of this session is opening in %s, in %s (forked from %s).\n' \
 		"$where" "$PWD" "$origin"
 }
+
+# macOS ships no setsid. nohup is enough there: it only has to outlive this script.
+if command -v setsid >/dev/null 2>&1; then
+	detach=setsid
+else
+	detach=nohup
+fi
 
 # Terminals differ on whether they return immediately (ptyxis, gnome-terminal,
 # which hand the request to a running instance) or stay in the foreground for as
@@ -101,7 +132,7 @@ run() {
 	local output status=0
 	output=$(mktemp)
 
-	setsid "${sanitised[@]}" "$@" >"$output" 2>&1 &
+	"$detach" "${sanitised[@]}" "$@" >"$output" 2>&1 &
 	local pid=$!
 
 	for _ in 1 2 3 4 5; do
@@ -112,7 +143,7 @@ run() {
 	if ! kill -0 "$pid" 2>/dev/null; then
 		wait "$pid" || status=$?
 		if [ "$status" -ne 0 ]; then
-			printf 'claude-spawn: %s exited with status %d\n' "$1" "$status" >&2
+			printf 'spawn-mac: %s exited with status %d\n' "$1" "$status" >&2
 			if [ -s "$output" ]; then
 				cat "$output" >&2
 			fi
@@ -129,6 +160,54 @@ run() {
 run_in_tmux() {
 	command -v tmux >/dev/null 2>&1 || die "tmux is not in PATH."
 	run tmux new-window -c "$PWD" -- bash -lc "$command_line"
+}
+
+# macOS terminals are applications rather than binaries in PATH, so they are asked
+# for a window over AppleScript. Both type what they are given into the user's login
+# shell, where a control character in a directory name acts as a keypress, and where
+# fish reads backslashes in single quotes differently from bash. So the command goes
+# in a private script run by bash, and only its path, always plain characters, is
+# typed. When the session ends, the window is left on a usable shell. osascript returns once the
+# window exists, so unlike run() this can wait and report its real status.
+run_in_app() {
+	local app=$1 script output launcher
+
+	case "$app" in
+	Terminal)
+		script='on run argv
+	tell application "Terminal"
+		do script (item 1 of argv)
+		activate
+	end tell
+end run'
+		;;
+	iTerm)
+		script='on run argv
+	tell application "iTerm"
+		set newWindow to (create window with default profile)
+		tell current session of newWindow to write text (item 1 of argv)
+		activate
+	end tell
+end run'
+		;;
+	esac
+
+	if [ -n "${CLAUDE_SPAWN_DRY_RUN:-}" ]; then
+		printf '%s: %s\n' "$app" "$command_line"
+		return 0
+	fi
+
+	# /tmp rather than $TMPDIR, which could itself hold characters a shell acts on.
+	launcher=$(mktemp /tmp/spawn-mac.XXXXXXXX) || die "could not create a temporary file."
+	# shellcheck disable=SC2016 # $0 is for the launcher to expand.
+	printf 'rm -f -- "$0"\n%s\n' "$command_line" >"$launcher"
+
+	if ! output=$("${sanitised[@]}" osascript -e "$script" "/bin/bash $launcher" 2>&1); then
+		rm -f "$launcher"
+		die "$app refused to open a window: $output
+If this mentions authorization, allow it under System Settings > Privacy & Security > Automation."
+	fi
+	announce "$app"
 }
 
 # Each terminal spells "start here, run this" its own way. ARGV is filled rather
@@ -215,6 +294,18 @@ if [ -n "${CLAUDE_SPAWN_TERMINAL:-}" ]; then
 		run_in_tmux
 		exit 0
 	fi
+	if [ "$platform" = "Darwin" ]; then
+		case "$CLAUDE_SPAWN_TERMINAL" in
+		Terminal | Terminal.app | Apple_Terminal)
+			run_in_app Terminal
+			exit 0
+			;;
+		iTerm | iTerm2 | iTerm.app)
+			run_in_app iTerm
+			exit 0
+			;;
+		esac
+	fi
 	command -v "$CLAUDE_SPAWN_TERMINAL" >/dev/null 2>&1 ||
 		die "CLAUDE_SPAWN_TERMINAL names '$CLAUDE_SPAWN_TERMINAL', which is not in PATH."
 	compose "$CLAUDE_SPAWN_TERMINAL"
@@ -226,6 +317,16 @@ fi
 # over SSH for instance.
 if [ -n "${TMUX:-}" ]; then
 	run_in_tmux
+	exit 0
+fi
+
+# Every Mac has Terminal.app, so there is nothing to search for: use iTerm2 when the
+# session is already in it, Terminal.app otherwise.
+if [ "$platform" = "Darwin" ]; then
+	case "${TERM_PROGRAM:-}" in
+	iTerm.app) run_in_app iTerm ;;
+	*) run_in_app Terminal ;;
+	esac
 	exit 0
 fi
 

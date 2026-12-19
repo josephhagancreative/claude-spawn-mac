@@ -1,22 +1,21 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "claude-spawn",
-  "description": "Home of the claude-spawn plugin",
+  "name": "spawn-mac",
+  "description": "Home of the spawn-mac plugin",
   "owner": {
-    "name": "Dataetic",
-    "email": "5727669+nd-@users.noreply.github.com"
+    "name": "josephhagancreative"
   },
   "plugins": [
     {
-      "name": "claude-spawn",
+      "name": "spawn-mac",
       "source": "./",
       "description": "Like /branch and /fork, but the copy of the session opens in a second terminal and runs alongside the original",
-      "version": "1.0.1",
+      "version": "1.2.2",
       "author": {
-        "name": "Dataetic"
+        "name": "josephhagancreative"
       },
       "license": "MIT",
-      "keywords": ["session", "fork", "terminal", "tmux", "linux"],
+      "keywords": ["session", "fork", "terminal", "tmux", "linux", "macos"],
       "category": "productivity"
     }
   ]

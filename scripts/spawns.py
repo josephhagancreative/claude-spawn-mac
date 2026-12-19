@@ -41,6 +41,7 @@ def read(path):
     """Summarise one transcript."""
     session = {
         "title": None,
+        "named": False,
         "messages": 0,
         "mtime": os.path.getmtime(path),
         "branch": None,
@@ -58,7 +59,14 @@ def read(path):
                 continue
 
             if entry.get("type") == "ai-title":
-                session["title"] = entry.get("aiTitle")
+                if not session["named"]:
+                    session["title"] = entry.get("aiTitle")
+                continue
+
+            # A chosen name, such as the one /spawn gives the copy, beats a generated one.
+            if entry.get("type") == "custom-title" and entry.get("customTitle"):
+                session["title"] = entry["customTitle"]
+                session["named"] = True
                 continue
 
             written_in = entry.get("session_id")
